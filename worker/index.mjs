@@ -249,7 +249,9 @@ async function getResults(request, env, pathname) {
   const sellerMode = body?.mode === 'sellers' && pathname === '/api/search';
   const verifyConnection = pathname === '/api/connection';
   const query = clean(body?.query).replace(/\b(?:site|inurl|intitle|filetype):\S+/giu, ' ').trim();
-  const apiKey = (typeof body?.apiKey === 'string' ? body.apiKey.trim() : '') || env.BRAVE_SEARCH_API_KEY;
+  const apiKey = env.PAGES_ORIGIN
+    ? env.BRAVE_SEARCH_API_KEY
+    : (typeof body?.apiKey === 'string' ? body.apiKey.trim() : '') || env.BRAVE_SEARCH_API_KEY;
   if (!verifyConnection && ((!query && !sellerMode) || query.length > 120)) return json({ error: '검색어를 1~120자로 입력해 주세요.' }, 400);
   if (typeof apiKey !== 'string' || !/^[\w.-]{8,160}$/u.test(apiKey)) {
     return json({ error: '자동 검색에 필요한 API 키가 없어요. 검색 연결을 설정하거나 공개 웹 검색을 이용할 수 있어요.', code: 'key_required' }, 428);
@@ -384,6 +386,19 @@ async function translateSellerName(request) {
   return json({ name: reading, kind: reading === name ? 'original' : 'reading' });
 }
 
+const accessCodePattern = /^[A-Za-z0-9_-]{24,128}$/;
+const encoder = new TextEncoder();
+
+async function authorized(request, secret) {
+  const code = request.headers.get('authorization')?.replace(/^Bearer /, '');
+  if (!accessCodePattern.test(code ?? '')) return false;
+  const [actual, expected] = await Promise.all([code, secret].map(async (value) =>
+    new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value)))));
+  let difference = 0;
+  for (let index = 0; index < expected.length; index++) difference |= actual[index] ^ expected[index];
+  return difference === 0;
+}
+
 export default {
   async fetch(request, env = {}) {
     const { pathname, origin } = new URL(request.url);
@@ -395,18 +410,26 @@ export default {
       }
       const cors = {
         'Access-Control-Allow-Origin': caller, 'Access-Control-Allow-Methods': 'POST, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type', 'Vary': 'Origin',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization', 'Vary': 'Origin',
       };
       if (request.method === 'OPTIONS' && crossOrigin) return new Response(null, { status: 204, headers: cors });
       if (request.method !== 'POST') return json({ error: 'POST만 지원해요.' }, 405);
-      const result = pathname === '/api/seller-name'
-        ? await translateSellerName(request)
-        : await getResults(request, crossOrigin ? {} : env, pathname);
+      let result;
+      if (env.PAGES_ORIGIN && (!accessCodePattern.test(env.DESK_ACCESS_CODE ?? '') || !env.BRAVE_SEARCH_API_KEY)) {
+        result = json({ error: '검색 서버에 비밀 설정이 아직 등록되지 않았어요.', code: 'setup_required' }, 503);
+      } else if (env.PAGES_ORIGIN && !await authorized(request, env.DESK_ACCESS_CODE)) {
+        result = json({ error: '개인 접속 코드를 확인해 주세요.', code: 'access_required' }, 401);
+      } else {
+        result = pathname === '/api/seller-name'
+          ? await translateSellerName(request)
+          : await getResults(request, env, pathname);
+      }
       if (!crossOrigin) return result;
       const headers = new Headers(result.headers);
       for (const [name, value] of Object.entries(cors)) headers.set(name, value);
       return new Response(result.body, { status: result.status, headers });
     }
+    if (pathname === '/health' && request.method === 'GET') return json({ service: 'sourcing-desk' });
     const asset = Object.hasOwn(assets, pathname) ? assets[pathname] : null;
     if (!asset || !['GET', 'HEAD'].includes(request.method)) return new Response('Not found', { status: 404 });
     return new Response(request.method === 'HEAD' ? null : asset.body, { headers: {

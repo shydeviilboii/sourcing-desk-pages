@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#241b1b">
 <title>Sourcing Desk</title>
 <link rel="stylesheet" href="./style.css">
-<script src="./app.js?v=pages-1" type="module"></script>
+<script src="./app.js?v=pages-2" type="module"></script>
 </head>
 <body>
 <main>
@@ -76,9 +76,10 @@
   <p id="exclude-hint" class="hint">제외 키워드는 쉼표로 구분해요.</p>
   <details id="connection">
     <summary>자동 검색 연결</summary>
-    <label>Brave Search API 키<input name="apiKey" type="password" autocomplete="off" spellcheck="false" maxlength="160"></label>
+    <label id="api-key-field">Brave Search API 키<input name="apiKey" type="password" autocomplete="off" spellcheck="false" maxlength="160"></label>
+    <label id="desk-code-field" hidden>개인 접속 코드<input id="desk-code" type="password" autocomplete="current-password" spellcheck="false" maxlength="128" disabled></label>
     <p class="hint" id="api-availability" hidden>자동 검색 서버가 아직 연결되지 않았어요. 필터 세트 저장과 공개 웹 검색은 사용할 수 있어요.</p>
-    <p class="hint">자동 검색은 Brave Search API 연결이 필요하고 키는 이 도구에 저장되지 않아요.</p>
+    <p class="hint" id="connection-hint">자동 검색에는 Brave Search API 연결이 필요해요.</p>
     <button type="button" id="check-connection">연결 확인</button>
     <p id="connection-status" class="hint" role="status" aria-live="polite"></p>
   </details>

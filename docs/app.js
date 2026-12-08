@@ -412,23 +412,49 @@ const connectionStatus = document.querySelector('#connection-status');
 const apiKeyInput = form.elements.namedItem('apiKey');
 const pagesHosted = window.location.hostname.endsWith('.github.io');
 const configuredOrigin = document.querySelector('meta[name="search-api-origin"]')?.content.trim();
-const searchOrigin = configuredOrigin ? new URL(configuredOrigin).origin : (pagesHosted ? '' : window.location.origin);
+const configuredApi = configuredOrigin ? new URL(configuredOrigin) : null;
+const protectedSearch = pagesHosted || configuredApi?.protocol === 'https:';
+const searchOrigin = protectedSearch
+  ? (configuredApi?.protocol === 'https:' ? configuredApi.origin : '')
+  : window.location.origin;
+const deskCode = document.querySelector('#desk-code');
 document.querySelector('#api-availability').hidden = Boolean(searchOrigin);
+document.querySelector('#api-key-field').hidden = protectedSearch;
+apiKeyInput.disabled = protectedSearch;
+document.querySelector('#desk-code-field').hidden = !protectedSearch || !searchOrigin;
+deskCode.disabled = !protectedSearch || !searchOrigin;
+if (protectedSearch) {
+  document.querySelector('#connection-hint').textContent = 'Brave 키는 검색 서버에 저장돼요. 이 화면에서는 개인 접속 코드만 사용해요.';
+  checkConnection.disabled = !searchOrigin;
+}
 
 async function requestSearch(path, payload) {
   if (!searchOrigin) throw new Error('GitHub Pages에 자동 검색 서버가 아직 연결되지 않았어요.');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 30000);
   try {
-    const response = await fetch(new URL(path, searchOrigin), { redirect: 'error', credentials: searchOrigin === window.location.origin ? 'same-origin' : 'omit', method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(payload), signal: controller.signal });
+    const headers = { 'content-type': 'application/json' };
+    const code = deskCode.value.trim();
+    if (protectedSearch) {
+      if (!/^[A-Za-z0-9_-]{24,128}$/.test(code)) {
+        connection.open = true;
+        throw new Error('개인 접속 코드를 입력해 주세요.');
+      }
+      headers.authorization = 'Bearer ' + code;
+    }
+    const response = await fetch(new URL(path, searchOrigin), {
+      redirect: 'error', credentials: protectedSearch ? 'omit' : 'same-origin', method: 'POST',
+      headers, body: JSON.stringify(payload), signal: controller.signal,
+    });
     if (!response.headers.get('content-type')?.includes('application/json')) {
       if (response.redirected || response.status === 401 || response.status === 403) {
         throw new Error('검색 서버 접근 권한을 확인할 수 없어요.');
       }
       throw new Error('검색 서버에서 예상과 다른 응답을 받았어요. 잠시 후 다시 시도해 주세요.');
     }
-    return { ok: response.ok, data: await response.json() };
+    const data = await response.json();
+    if (data.code === 'access_required') connection.open = true;
+    return { ok: response.ok, data };
   } catch (error) {
     if (controller.signal.aborted) throw new Error('응답 시간이 초과됐어요. 잠시 후 다시 시도해 주세요.');
     throw error;
@@ -438,10 +464,12 @@ async function requestSearch(path, payload) {
 }
 
 let keyRevision = 0;
-apiKeyInput.addEventListener('input', () => {
-  keyRevision += 1;
-  connectionStatus.textContent = '';
-});
+for (const credentialInput of [apiKeyInput, deskCode]) {
+  credentialInput.addEventListener('input', () => {
+    keyRevision += 1;
+    connectionStatus.textContent = '';
+  });
+}
 checkConnection.addEventListener('click', async () => {
   checkConnection.disabled = true;
   connectionStatus.textContent = 'Brave Search 연결 확인 중…';
