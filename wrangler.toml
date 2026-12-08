@@ -2,5 +2,8 @@ name = "sourcing-desk-api"
 main = "dist/server/index.js"
 compatibility_date = "2026-12-08"
 
+workers_dev = true
+preview_urls = false
+
 [vars]
 PAGES_ORIGIN = "https://shydeviilboii.github.io"
