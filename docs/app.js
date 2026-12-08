@@ -231,9 +231,11 @@ function render() {
   const matches = data[active];
   const details = [];
   if (isProduct && data.searchTerms?.length) details.push('검색어 ' + data.searchTerms.join(' / '));
+  if (typeof data.providerResults === 'number') details.push('Brave 웹 결과 ' + data.providerResults + '건');
+  if (isProduct) details.push('식별된 매물 ' + data.indexed + '개');
   if (isProduct && data.priceStats) {
     const { unknown, outside } = data.priceStats;
-    details.push('공개 웹 후보 ' + data.indexed + '개', '가격 범위 밖 ' + outside + '개', '가격 미확인 ' + unknown + '개');
+    details.push('가격 범위 밖 ' + outside + '개', '가격 미확인 ' + unknown + '개');
   }
   if (data.partial) details.push('일부 검색 응답 누락');
   if (isProduct && data.queryTranslation === 'partial') details.push('일부 단어만 번역됨');

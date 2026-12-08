@@ -188,7 +188,8 @@ function json(data, status = 200) {
 async function searchBrave(query, apiKey, count = 20) {
   const url = new URL(provider);
   url.search = new URLSearchParams({ q: query, count: String(count), text_decorations: 'false',
-    safesearch: 'moderate', result_filter: 'web' });
+    safesearch: 'moderate', result_filter: 'web', country: 'ALL', spellcheck: 'false' });
+  if (/\p{Script=Han}/u.test(query)) url.searchParams.set('search_lang', 'zh-hans');
   if (count > 1) url.searchParams.set('extra_snippets', 'true');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
@@ -300,12 +301,10 @@ async function getResults(request, env, pathname) {
     localized = translation.text;
   }
   const queries = sellerMode ? [...new Set([query, localized])] : productSearchTerms(query, localized);
-  const scopedQueries = query ? queries.map((term) => term + ' site:goofish.com/item') : [];
+  const scopedQueries = query ? queries.map((term) => term + ' site:goofish.com') : [];
   if (sellerMode) {
-    const terms = query ? [...new Set([localized, query])] : [
-      [localizedRegion(filters.sellerRegion), '信用及评价'].filter(Boolean).join(' '),
-    ];
-    scopedQueries.push(...terms.map((term) => term + ' site:goofish.com/personal'));
+    const terms = query ? [...new Set([localized, query])] : [localizedRegion(filters.sellerRegion)];
+    for (const term of terms) scopedQueries.push([term, '信用及评价 site:goofish.com'].filter(Boolean).join(' '));
   }
   const tasks = await Promise.allSettled(scopedQueries.map((term) => searchBrave(term, apiKey)));
   const succeeded = tasks.filter((task) => task.status === 'fulfilled');
@@ -333,7 +332,7 @@ async function getResults(request, env, pathname) {
     else if (item.price < (minPrice ?? 0) || item.price > (maxPrice ?? Infinity)) stats.outside += 1;
     return stats;
   }, { unknown:0, outside:0 }) : null;
-  return json({ products, sellers, indexed: unique.size, partial: succeeded.length !== tasks.length,
+  return json({ products, sellers, indexed: unique.size, providerResults: rawRows.length, partial: succeeded.length !== tasks.length,
     ...(!sellerMode ? { searchTerms: queries, priceStats } : {}),
     ...(!sellerMode && localized !== query ? { localizedQuery: localized } : {}),
     ...(translation ? { queryTranslation: translation.status } : {}) });
