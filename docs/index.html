@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="search-api-origin" content="">
+<meta name="theme-color" content="#241b1b">
+<title>Sourcing Desk</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./app.js?v=pages-1" type="module"></script>
+</head>
+<body>
+<main>
+<header class="masthead"><h1>Sourcing Desk</h1><p>공개 매물과 셀러를 원하는 조건으로 찾아요.</p></header>
+<div class="workspace">
+<div class="search-panel">
+<div class="tabs" role="group" aria-label="찾을 대상"><button type="button" id="products" aria-pressed="true">상품</button><button type="button" id="sellers" aria-pressed="false">셀러</button></div>
+<details id="presets">
+  <summary>상품 필터 세트</summary>
+  <label>저장된 세트<select id="preset-list"></select></label>
+  <div class="preset-actions">
+    <button id="preset-load" type="button">불러오기</button>
+    <button id="preset-delete" type="button">삭제</button>
+  </div>
+  <form id="preset-form">
+    <label>세트 이름<input id="preset-name" maxlength="60" required autocomplete="off"></label>
+    <button type="submit">조건 저장</button>
+  </form>
+  <p class="hint" id="preset-status" role="status" aria-live="polite"></p>
+</details>
+<form id="form">
+  <fieldset id="product-filters">
+    <legend>상품 조건</legend>
+    <label class="query">브랜드·모델·상품명<input name="query" required maxlength="120" autocomplete="off"></label>
+    <div class="fields">
+      <label>사이즈<input name="size" maxlength="40"></label>
+      <label>최저 가격<input name="minPrice" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></label>
+      <label>최대 가격<input name="maxPrice" type="number" min="0" max="1000000" step="0.01" inputmode="decimal"></label>
+      <label>상태<select name="condition"><option value="">전체</option><option value="new">새 상품</option><option value="used">중고 전체</option><option value="almost">거의 새 상품</option><option value="light">가벼운 사용감</option><option value="visible">뚜렷한 사용감</option></select></label>
+      <label>등록 기간<select name="days"><option value="">전체</option><option value="1">1일 이내</option><option value="3">3일 이내</option><option value="7">7일 이내</option><option value="14">14일 이내</option></select></label>
+      <label>정렬<select name="productSort"><option value="">종합</option><option value="newest">최신 등록</option><option value="priceAsc">낮은 가격순</option><option value="priceDesc">높은 가격순</option><option value="credit">판매자 신용순</option><option disabled>최근 활동순 · 확인 불가</option><option disabled>가까운 거리순 · 위치 정보 필요</option><option disabled>최근 가격 인하순 · 가격 이력 필요</option></select></label>
+      <label>지역<input name="productRegion" maxlength="32"></label>
+    </div>
+    <div class="tags" aria-label="상품 유형과 거래 옵션">
+      <label><input type="checkbox" name="badges" value="personal">개인 매물</label>
+      <label><input type="checkbox" name="badges" value="inspection">검수 서비스</label>
+      <label><input type="checkbox" name="badges" value="account">계정 검증·보증</label>
+      <label><input type="checkbox" name="badges" value="shipping">무료 배송</label>
+      <label><input type="checkbox" name="badges" value="elite">추천 상점</label>
+      <label><input type="checkbox" name="badges" value="selected">엄선 상품</label>
+      <label><input type="checkbox" name="badges" value="resale">재판매</label>
+    </div>
+    <label class="check"><input type="checkbox" name="includeUnknown" checked> 정보 미확인 후보도 보기</label>
+  </fieldset>
+  <fieldset id="seller-filters" hidden disabled>
+    <legend>셀러 조건</legend>
+    <label class="query">셀러명·브랜드·상품명 (선택)<input name="query" maxlength="120" autocomplete="off" aria-describedby="seller-query-hint"></label>
+    <p class="hint" id="seller-query-hint">검색어 없이 후기 수, 판매 중 상품 수, 지역 등으로 공개 셀러를 찾을 수 있어요.</p>
+    <div class="fields">
+      <label>최소 후기 수<input name="minReviews" type="number" min="0" max="10000000" inputmode="numeric"></label>
+      <label>최소 판매 중 상품 수<input name="minActive" type="number" min="0" max="10000000" inputmode="numeric"></label>
+      <label>최소 전체 상품 수<input name="minProducts" type="number" min="0" max="10000000" inputmode="numeric"></label>
+      <label>최소 판매 완료 상품 수<input name="minSold" type="number" min="0" max="10000000" inputmode="numeric"></label>
+      <label>최소 관련 매물 수<input name="minRelated" type="number" min="0" max="10000000" inputmode="numeric" aria-describedby="related-hint" disabled><span class="hint" id="related-hint">검색어를 입력하면 사용할 수 있어요.</span></label>
+      <label>최소 팔로워 수<input name="minFollowers" type="number" min="0" max="10000000" inputmode="numeric"></label>
+      <label>신용 등급<select name="grade"><option value="">전체</option><option value="5">매우 높음 (极好)</option><option value="4">우수 (优秀)</option><option value="3">양호 (良好)</option><option value="2">보통 (中等)</option><option value="1">낮음 (较差)</option></select></label>
+      <label>셀러 유형<select name="sellerType"><option value="">전체</option><option value="personal">개인 매물 (个人闲置)</option><option value="individualBusiness">개인 운영 (个人经营)</option><option value="business">사업자 (企业经营)</option><option value="elite">추천 상점 (超赞鱼小铺)</option></select></label>
+      <label>지역<input name="sellerRegion" maxlength="32"></label>
+      <label>정렬<select name="sellerSort"><option value="reviews">후기 많은 순</option><option value="related" disabled>관련 매물 많은 순</option><option value="active">판매 중 상품 많은 순</option><option value="total">전체 상품 많은 순</option><option value="sold">판매 완료 많은 순</option><option value="followers">팔로워 많은 순</option><option value="grade">신용 높은 순</option></select></label>
+    </div>
+    <label class="check"><input type="checkbox" name="includeSellerUnknown" checked> 정보 미확인 셀러도 보기</label>
+    <p class="hint">후기 수는 프로필의 ‘신용 및 평가’에 표시된 건수예요. 관련 매물 수는 이번 검색에서 연결된 상품만 세요.</p>
+  </fieldset>
+  <label>제외 키워드<input name="exclude" maxlength="120" aria-describedby="exclude-hint"></label>
+  <div class="buttons"><button type="submit">검색</button><a id="external" href="https://www.google.com/" target="_blank" rel="noopener noreferrer">공개 웹 검색</a></div>
+  <p id="exclude-hint" class="hint">제외 키워드는 쉼표로 구분해요.</p>
+  <details id="connection">
+    <summary>자동 검색 연결</summary>
+    <label>Brave Search API 키<input name="apiKey" type="password" autocomplete="off" spellcheck="false" maxlength="160"></label>
+    <p class="hint" id="api-availability" hidden>자동 검색 서버가 아직 연결되지 않았어요. 필터 세트 저장과 공개 웹 검색은 사용할 수 있어요.</p>
+    <p class="hint">자동 검색은 Brave Search API 연결이 필요하고 키는 이 도구에 저장되지 않아요.</p>
+    <button type="button" id="check-connection">연결 확인</button>
+    <p id="connection-status" class="hint" role="status" aria-live="polite"></p>
+  </details>
+</form>
+</div>
+<section class="result-panel" aria-labelledby="result-title">
+  <h2 id="result-title">검색 결과</h2>
+  <p id="status" class="empty" role="status" aria-live="polite">검색어와 필요한 조건을 입력해 주세요.</p>
+  <div id="results"></div>
+</section>
+</div>
+</main>
+</body>
+</html>
